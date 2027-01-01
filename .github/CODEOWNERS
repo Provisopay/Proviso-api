@@ -1,13 +1,13 @@
-# Replace @OWNER with the maintainer account or team (P-10).
-# Works only with branch protection that requires code owner review.
-/src/modules/auth/ @OWNER
-/src/plugins/access.ts @OWNER
-/src/indexer/ @OWNER
-/src/db/schema/ @OWNER
-/drizzle/ @OWNER
-/.github/ @OWNER
-/AGENTS.md @OWNER
-/CLAUDE.md @OWNER
-/scripts/roadmap.py @OWNER
-/package.json @OWNER
-/pnpm-lock.yaml @OWNER
+# Maintainer who reviews changes to locked files (P-10).
+# GitHub requests this review automatically. Approval is not yet required to merge.
+/src/modules/auth/ @mallison031
+/src/plugins/access.ts @mallison031
+/src/indexer/ @mallison031
+/src/db/schema/ @mallison031
+/drizzle/ @mallison031
+/.github/ @mallison031
+/AGENTS.md @mallison031
+/CLAUDE.md @mallison031
+/scripts/roadmap.py @mallison031
+/package.json @mallison031
+/pnpm-lock.yaml @mallison031
