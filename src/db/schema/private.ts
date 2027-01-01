@@ -2,8 +2,16 @@
  * Private data that exists nowhere else. Losing it cannot be fixed from the chain.
  * LOCKED. Design: ARCHITECTURE.md section 7.2. Task: A-02.
  */
-import { index, integer, jsonb, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
-import { orgs } from "./chain.ts";
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { time, u64 } from "./columns.ts";
 
 export const users = pgTable("users", {
@@ -34,13 +42,41 @@ export const authChallenges = pgTable("auth_challenges", {
   usedAt: time("used_at"),
 });
 
+/** Registered organizations. The name has no on-chain proof, so never show it as verified. */
+export const orgProfiles = pgTable("org_profiles", {
+  contractId: text("contract_id").primaryKey(),
+  name: text("name").notNull(),
+  registeredBy: uuid("registered_by")
+    .notNull()
+    .references(() => users.id),
+  createdAt: time("created_at").notNull().defaultNow(),
+});
+
+/** Budget names, matched to a budget by hash. The chain holds only the hash. */
+export const budgetNames = pgTable(
+  "budget_names",
+  {
+    contractId: text("contract_id")
+      .notNull()
+      .references(() => orgProfiles.contractId),
+    nameHash: text("name_hash").notNull(),
+    name: text("name").notNull(),
+    salt: text("salt").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: time("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.contractId, t.nameHash] })],
+);
+
 export const poDrafts = pgTable(
   "po_drafts",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     contractId: text("contract_id")
       .notNull()
-      .references(() => orgs.contractId),
+      .references(() => orgProfiles.contractId),
     metadataHash: text("metadata_hash").notNull(),
     metadata: jsonb("metadata").notNull(),
     salt: text("salt").notNull(),
@@ -58,7 +94,7 @@ export const documents = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     contractId: text("contract_id")
       .notNull()
-      .references(() => orgs.contractId),
+      .references(() => orgProfiles.contractId),
     /** Empty until the order exists on-chain. */
     poId: u64("po_id"),
     kind: text("kind").notNull(),

@@ -1,5 +1,6 @@
 /**
  * Copies of on-chain data. Only the indexer may write here. All of it can be rebuilt.
+ * These tables may reference private tables, never the reverse (D-022).
  * LOCKED. Design: ARCHITECTURE.md section 7.2. Task: A-02.
  */
 import { sql } from "drizzle-orm";
@@ -16,6 +17,7 @@ import {
   text,
 } from "drizzle-orm/pg-core";
 import { amount, time, u64 } from "./columns.ts";
+import { orgProfiles } from "./private.ts";
 
 export const poStatus = pgEnum("po_status", [
   "Pending",
@@ -34,8 +36,9 @@ export const deliveryStatus = pgEnum("delivery_status", [
 ]);
 
 export const orgs = pgTable("orgs", {
-  contractId: text("contract_id").primaryKey(),
-  name: text("name").notNull(),
+  contractId: text("contract_id")
+    .primaryKey()
+    .references(() => orgProfiles.contractId),
   token: text("token").notNull(),
   codeHash: text("code_hash").notNull(),
   createdLedger: integer("created_ledger").notNull(),
@@ -65,7 +68,7 @@ export const budgets = pgTable(
       .notNull()
       .references(() => orgs.contractId),
     budgetId: integer("budget_id").notNull(),
-    name: text("name"),
+    /** The name itself is private. See budget_names. */
     nameHash: text("name_hash").notNull(),
     allocated: amount("allocated").notNull(),
     available: amount("available").notNull(),
