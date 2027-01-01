@@ -1,0 +1,15 @@
+# Changelog
+
+Notable changes to this repository. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Project scaffold: folders, data models, placeholders and CI checks. No feature works yet
+- Code of conduct, security policy and this changelog
+- Private tables for organization and budget names
+
+### Changed
+
+- Chain-derived tables can now be emptied without losing private data
