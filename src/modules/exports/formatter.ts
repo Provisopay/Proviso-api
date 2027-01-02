@@ -1,14 +1,10 @@
-export interface PaymentRecord {
-  paidAt: Date;
-  contractId: string;
-  poId: string;
-  to: string;
-  /** Smallest token unit, as text. */
-  amount: string;
-  txHash: string;
+// Task: A-16. Plain formats for accounting software. Amounts stay whole-number strings
+// in the token's smallest unit; the caller knows the token's decimals.
+
+export function isoDate(date: Date): string {
+  return date.toISOString();
 }
 
-export interface ExportFormatter {
-  format: string;
-  write(payments: PaymentRecord[]): Promise<Uint8Array>;
+export function shortAddress(address: string): string {
+  return address;
 }

@@ -11,7 +11,9 @@
       "!**/.next",
       "!**/src/generated",
       "!**/next-env.d.ts",
-      "!**/*.md"
+      "!**/*.md",
+      "!**/openapi.json",
+      "!**/drizzle/meta"
     ]
   },
   "formatter": {
