@@ -109,6 +109,25 @@ export const documents = pgTable(
   (t) => [index("documents_order_idx").on(t.contractId, t.poId)],
 );
 
+/** Read-only access to one organization for someone outside it (A-17). */
+export const auditorGrants = pgTable(
+  "auditor_grants",
+  {
+    contractId: text("contract_id")
+      .notNull()
+      .references(() => orgProfiles.contractId),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    grantedBy: uuid("granted_by")
+      .notNull()
+      .references(() => users.id),
+    expiresAt: time("expires_at").notNull(),
+    createdAt: time("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.contractId, t.userId] })],
+);
+
 export const auditLog = pgTable("audit_log", {
   id: uuid("id").primaryKey().defaultRandom(),
   actor: text("actor").notNull(),

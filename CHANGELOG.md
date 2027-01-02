@@ -6,6 +6,8 @@ Notable changes to this repository. The format follows [Keep a Changelog](https:
 
 ### Added
 
+- Phase 5: wallet sign-in and sessions, access rules, organization registration, private drafts and documents, the event indexer with rebuild, orders, timeline and tasks, hourly balance comparison, monitoring, notifications, CSV export, auditor access, the generated API description, the first migrations and a backup-and-restore script
+- In-memory data layer, fake ports and seed data so every feature is tested without a network or a database
 - Project scaffold: folders, data models, placeholders and CI checks. No feature works yet
 - Code of conduct, security policy and this changelog
 - Apache-2.0 license

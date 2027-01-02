@@ -2,13 +2,14 @@
 
 Private details, search and indexing for [Proviso](https://github.com/Provisopay/Proviso-contracts): purchasing and budgeting on Stellar. This service is never in the path that moves money.
 
-> **Status: scaffold.** The server starts and the database tables are drafted. Every route except the health check replies 501.
+> **Status: phase 5 built, not yet wired to the network.** Every route works against the in-memory data layer and is tested. The real chain reader, event source and wallet verifier need `@proviso/sdk`, which is not a dependency yet; until then they fail closed.
 
-## What it will do
+## What it does
 
-- Keep names, descriptions and documents private. The chain holds only their hashes
-- Copy contract events into PostgreSQL, so orders and budgets are easy to search
-- Sign people in with their own wallet
+- Keeps names, descriptions and documents private. The chain holds only their hashes
+- Copies contract events into PostgreSQL, so orders and budgets are easy to search
+- Signs people in with their own wallet
+- Tells each person what they can act on, exports payments and budgets as CSV, and lets an Admin grant read-only auditor access
 
 If this service is offline or wrong, funds are not at risk. The contract decides.
 
@@ -33,16 +34,20 @@ pnpm setup:dev
 
 | Command | What it does |
 |---|---|
-| `pnpm dev` | Starts the server on port 4000 |
-| `pnpm check` | Everything CI runs: lint, types and tests |
+| `pnpm dev` | Starts the server on port 4000 (needs `DATABASE_URL`) |
+| `pnpm worker` | Starts the indexer and the scheduled jobs on pg-boss |
+| `pnpm check` | Everything CI runs: lint, types, the API description and tests |
 | `pnpm test` | Tests only |
-| `docker compose up -d` | Optional local PostgreSQL. Nothing uses it yet |
+| `pnpm openapi` | Rewrites `openapi.json` from the route schemas |
+| `pnpm db:generate` | Writes a migration from the schema |
+| `docker compose up -d` | Local PostgreSQL |
+| `sh scripts/restore-check.sh` | Backup, restore into a scratch database, verify hashes |
 
 Try it: `curl http://127.0.0.1:4000/v1/health`
 
 ## Tests
 
-`pnpm check` passes today. Two real tests cover the health check and the 501 reply. There are no database tests yet.
+`pnpm check` runs 99 tests without a network or a database: the app is built on an in-memory copy of the tables (`src/db/memory.ts`) and fake ports (`src/ports/fakes.ts`) for the chain, the file store, the scanner, mail, alerts and the wallet. The seed in `src/db/seed.ts` has an order in every state. The Drizzle versions of the repositories compile but are not exercised by tests yet; see `test/integration/README.md`.
 
 ## Deployment
 
@@ -53,11 +58,16 @@ Not deployed anywhere.
 | Path | Contents |
 |---|---|
 | `src/modules/` | One folder per feature, each with routes, rules, queries and shapes |
+| `src/ports/` | Interfaces to the outside world, and their test versions |
+| `src/adapters/` | The real versions of the ports. Those that need the SDK fail closed for now |
 | `src/db/schema/` | Tables. Changes need maintainer approval |
+| `src/db/memory.ts` | The same tables in memory, for tests |
 | `src/indexer/` | The only code that may write chain-derived tables |
-| `drizzle/` | Migrations. None yet |
+| `src/jobs/` | Hourly balance comparison, monitoring and notifications |
+| `drizzle/` | Migrations. Never edit a merged one |
+| `openapi.json` | The API description, generated from the route schemas |
 
-Planned routes are listed in [architecture section 7.5](https://github.com/Provisopay/Proviso-contracts/blob/main/docs/ARCHITECTURE.md#75-api).
+Routes are described in `openapi.json` and listed in [architecture section 7.5](https://github.com/Provisopay/Proviso-contracts/blob/main/docs/ARCHITECTURE.md#75-api).
 
 ## Environment variables
 
@@ -68,7 +78,12 @@ Copy `.env.example` to `.env`. Never commit `.env`.
 | `NODE_ENV` | `development`, `test` or `production` |
 | `PORT` | Server port |
 | `DATABASE_URL` | PostgreSQL connection. The example is for local use only |
-| `WEB_ORIGIN` | Address of the web app |
+| `WEB_ORIGIN` | Address of the web app. Every request that changes data must come from it |
+| `HOME_DOMAIN` | The site name a sign-in challenge is bound to |
+| `STELLAR_NETWORK` | `testnet` or `local`. Named in every challenge |
+| `KNOWN_CODE_HASHES` | Published contract code hashes. Only these can be registered |
+| `SESSION_TTL_SECS` | How long a session lasts |
+| `MAX_UPLOAD_BYTES` | Largest upload |
 | `STELLAR_RPC_URL` | Stellar RPC server |
 | `SEP10_SIGNING_KEY` | **Secret.** Signs sign-in challenges only. Its account must hold no funds |
 | `FILES_ENDPOINT` | File storage server |
@@ -76,7 +91,7 @@ Copy `.env.example` to `.env`. Never commit `.env`.
 | `FILES_ACCESS_KEY` | **Secret.** File storage key |
 | `FILES_SECRET_KEY` | **Secret.** File storage key |
 
-Only `NODE_ENV` and `PORT` are read today.
+`STELLAR_RPC_URL`, `SEP10_SIGNING_KEY` and the `FILES_*` values are not read yet: the adapters that need them wait on the SDK.
 
 ## Contributing
 
